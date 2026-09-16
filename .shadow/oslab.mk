@@ -20,7 +20,10 @@ LDFLAGS +=
 
 .PHONY: all git-trace test clean submit commit-and-make
 
-.DEFAULT_GOAL := commit-and-make
+# Changed from `commit-and-make`: this checkout is self-study, nothing is
+# submitted, so the tracer's auto-commits are pure noise in `git log`.
+# `make git-trace` still works if a snapshot is ever wanted.
+.DEFAULT_GOAL := all
 commit-and-make: git-trace all
 
 $(NAME): $(DEPS)
