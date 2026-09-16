@@ -30,8 +30,38 @@ static int get_ppid_from_stat(pid_t pid, pid_t *ppid_out) {
     *ppid_out = (pid_t)ppid;
     return 0;
 }
+static void print_usage()
+{
+    printf("Usage pstree -p -n -V...\n");
+}
+int main(int argc, char *argv[]) {
 
-int main(void) {
+    bool show_pids=false;
+    bool numeric_sort=false;
+    
+
+    for(int i = 1;i<argc;i++)
+    {
+        if(!strcmp(argv[i],"-p")||!strcmp(argv[i],"--show-pids")){
+            //TODO
+            show_pids=true;
+            
+        }
+        else if(!strcmp(argv[i],"-n")||!strcmp(argv[i],"--numeric-sort")){
+            //TODO
+            numeric_sort=true;
+            
+        }
+        else if(!strcmp(argv[i],"-V")||!strcmp(argv[i],"--version")){
+            printf("pstree version v1\n");
+            return 0;
+        }
+        else{
+            print_usage();
+            return 1;
+        }
+    }
+
     pid_t self = getpid();
     pid_t parent = getppid();
 
