@@ -2,6 +2,14 @@
 #include<stdlib.h>
 #include<string.h>
 #include<unistd.h>
+#include<dirent.h>
+#include<ctype.h>
+
+struct proc {
+    pid_t pid;
+    pid_t ppid;
+    char  comm[256];
+};
 
 static int read_comm(pid_t pid, char *buf, size_t size)
 {
@@ -50,6 +58,60 @@ char addr[256];
     return 0;
 }
 
+static struct proc *collect_procs(int *count_out)
+{
+    int cnt=0;
+    struct proc *all_pid;
+    DIR *d=opendir("/proc");
+    if(d==NULL)
+    {
+        return NULL;
+    }
+    struct dirent *de;
+    while((de= readdir(d))!=NULL)
+    {
+        if(isdigit((de->d_name[0])))
+        {
+            cnt++;
+        }
+        else
+        {
+            continue;
+        }
+
+    }
+    all_pid=(struct proc*)malloc(sizeof(struct proc)*cnt);
+    if(all_pid==NULL)
+    {
+        closedir(d);
+        return NULL;
+    }
+    rewinddir(d);
+    int filled=0;
+    while((de= readdir(d))!=NULL)
+    {
+        if(filled>=cnt)break;
+        if(isdigit((de->d_name[0])))
+        {
+            int pid=atoi(de->d_name);
+            all_pid[filled].pid=pid;
+            if(read_comm(pid,all_pid[filled].comm,256)!=0) continue;
+            if(read_ppid(pid,&all_pid[filled].ppid)!=0) continue;
+            filled++;
+        }
+        else
+        {
+            continue;
+        }
+
+    }
+
+    closedir(d);
+    *count_out=filled;
+    return all_pid;
+
+}
+
 void printusg()
 {
     printf("usage: -p -n -V\n");
@@ -84,11 +146,16 @@ int main(int argc,char *argv[])
         }
     }
     
-    char buff[256];
-    int ppid=0;
-    read_comm(getpid(),buff,256);
-    read_ppid(getpid(),&ppid);
-    printf("%s\n%d\n",buff,ppid);
+    // char buff[256];
+    // int ppid=0;
+    // read_comm(getpid(),buff,256);
+    // read_ppid(getpid(),&ppid);
+    // printf("%s\n%d\n",buff,ppid);
+    int pidnum=0;
+    
+    struct proc *all_pid=collect_procs(&pidnum);
+    
+    
 
 
 
