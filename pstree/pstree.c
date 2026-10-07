@@ -9,6 +9,8 @@ struct proc {
     pid_t pid;
     pid_t ppid;
     char  comm[256];
+    pid_t *children;
+    int nchild;
 };
 
 static int read_comm(pid_t pid, char *buf, size_t size)
@@ -112,6 +114,46 @@ static struct proc *collect_procs(int *count_out)
 
 }
 
+static int find_proc(const struct proc *procs, size_t n, pid_t pid)
+{
+    for(int i=0;i<n;i++)
+    {
+        if(procs[i].pid==pid)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void buildtree(struct proc *procs,int n)
+{
+    for(int i=0;i<n;i++)
+    {
+        procs[i].nchild=0;
+    }
+    for(int j=0;j<n;j++)
+    {
+        int p=find_proc(procs,n,procs[j].ppid);
+        if(p>=0)
+        {
+            procs[p].nchild+=1;
+        }        
+    }
+    for(int i=0;i<n;i++)
+    {
+        procs[i].children=malloc(sizeof(pid_t)*procs[i].nchild);
+        procs[i].nchild=0;
+    }
+    for(int j=0;j<n;j++)
+    {
+        int p=find_proc(procs,n,procs[j].ppid);
+        if(p>=0)
+        {
+            procs[p].children[procs[p].nchild++]=procs[j].pid;
+        }
+    }
+}
 void printusg()
 {
     printf("usage: -p -n -V\n");
@@ -154,6 +196,7 @@ int main(int argc,char *argv[])
     int pidnum=0;
     
     struct proc *all_pid=collect_procs(&pidnum);
+    buildtree(all_pid,pidnum);
     
     
 
