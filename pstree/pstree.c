@@ -159,6 +159,24 @@ void printusg()
     printf("usage: -p -n -V\n");
     return;
 }
+
+static void print_subtree(const struct proc *procs, int n,int idx, 
+    char*prefix, int is_last)
+{
+    printf("%s%s%s\n", prefix, is_last ? "`- " : "|- ", procs[idx].comm);
+    for(int i=0;i<procs[idx].nchild;i++)
+    {
+        char child_prefix[512];
+        snprintf(child_prefix, sizeof child_prefix, "%s%s",
+                prefix, is_last ? "   " : "|  ");
+
+        int nextidx=find_proc(procs,n,procs[idx].children[i]);
+        int tmplast= (i == procs[idx].nchild - 1);
+        
+        print_subtree(procs,n,nextidx,child_prefix,tmplast);
+    } 
+}
+
 int main(int argc,char *argv[])
 {
     int showpids=0;
@@ -196,10 +214,23 @@ int main(int argc,char *argv[])
     int pidnum=0;
     
     struct proc *all_pid=collect_procs(&pidnum);
-    buildtree(all_pid,pidnum);
-    
-    
-
-
+    buildtree(all_pid,pidnum); 
+    char prefix[512]="  ";
+    for(int i=0;i<pidnum;i++)
+    {
+        
+        if(find_proc(all_pid,pidnum,all_pid[i].ppid)==-1)
+        {
+            printf("%s\n", all_pid[i].comm);
+            for(int k = 0 ;k<all_pid[i].nchild;k++)
+            {
+                int c=find_proc(all_pid,pidnum,all_pid[i].children[k]);
+                if(c>=0)
+                {
+                    print_subtree(all_pid,pidnum,c,prefix,k == all_pid[i].nchild-1);
+                }
+            }            
+        }        
+    }
 
 }
