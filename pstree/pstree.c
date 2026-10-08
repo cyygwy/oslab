@@ -161,9 +161,15 @@ void printusg()
 }
 
 static void print_subtree(const struct proc *procs, int n,int idx, 
-    char*prefix, int is_last)
+    char*prefix, int is_last,int showpids)
 {
-    printf("%s%s%s\n", prefix, is_last ? "`- " : "|- ", procs[idx].comm);
+    if(showpids==1)
+    {
+        printf("%s%s%s(%d)\n", prefix, is_last ? "`- " : "|- ", procs[idx].comm,procs[idx].pid);
+    }
+    else{
+        printf("%s%s%s\n", prefix, is_last ? "`- " : "|- ", procs[idx].comm);
+    }
     for(int i=0;i<procs[idx].nchild;i++)
     {
         char child_prefix[512];
@@ -173,7 +179,7 @@ static void print_subtree(const struct proc *procs, int n,int idx,
         int nextidx=find_proc(procs,n,procs[idx].children[i]);
         int tmplast= (i == procs[idx].nchild - 1);
         
-        print_subtree(procs,n,nextidx,child_prefix,tmplast);
+        print_subtree(procs,n,nextidx,child_prefix,tmplast,showpids);
     } 
 }
 
@@ -221,13 +227,14 @@ int main(int argc,char *argv[])
         
         if(find_proc(all_pid,pidnum,all_pid[i].ppid)==-1)
         {
-            printf("%s\n", all_pid[i].comm);
+            if(showpids==1)printf("%s(%d)\n", all_pid[i].comm,all_pid[i].pid);
+            else printf("%s\n", all_pid[i].comm);
             for(int k = 0 ;k<all_pid[i].nchild;k++)
             {
                 int c=find_proc(all_pid,pidnum,all_pid[i].children[k]);
                 if(c>=0)
                 {
-                    print_subtree(all_pid,pidnum,c,prefix,k == all_pid[i].nchild-1);
+                    print_subtree(all_pid,pidnum,c,prefix,k == all_pid[i].nchild-1,showpids);
                 }
             }            
         }        
