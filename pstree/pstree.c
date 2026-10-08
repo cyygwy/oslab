@@ -182,6 +182,20 @@ static void print_subtree(const struct proc *procs, int n,int idx,
         print_subtree(procs,n,nextidx,child_prefix,tmplast,showpids);
     } 
 }
+static int cmp_pid(const void*a,const void*b)
+{
+    pid_t pa=*(const pid_t*)a;
+    pid_t pb=*(const pid_t*)b;
+    return pa-pb;
+}
+static void sort_children(struct proc *procs, int n)
+{
+    for(int i=0;i<n;i++)
+    {
+        qsort(procs[i].children,procs[i].nchild,sizeof(pid_t),cmp_pid);
+    }
+
+}
 
 int main(int argc,char *argv[])
 {
@@ -221,6 +235,10 @@ int main(int argc,char *argv[])
     
     struct proc *all_pid=collect_procs(&pidnum);
     buildtree(all_pid,pidnum); 
+    if(numsort==1)
+    {
+        sort_children(all_pid, pidnum);
+    }
     char prefix[512]="  ";
     for(int i=0;i<pidnum;i++)
     {
